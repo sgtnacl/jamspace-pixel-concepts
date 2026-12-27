@@ -24,6 +24,13 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:cen
 legend{float:left;padding:0;margin-right:8px;font-size:13px;color:var(--muted)}
 button{min-height:44px;padding:0 14px;border:1.5px solid var(--control);border-radius:6px;background:var(--page);color:var(--ink);font:600 15px/22px system-ui,sans-serif;cursor:pointer}
 button[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:var(--on-ink)}
+.signin{display:flex;flex-wrap:wrap;border:1px solid var(--line);margin-top:16px}
+.signin canvas{flex:1 1 420px;max-width:800px;min-width:0;border-bottom:0}
+.signin .form{flex:1 1 320px;display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:32px 40px;box-sizing:border-box}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px}
+.fields{display:flex;flex-direction:column;gap:14px;max-width:400px}
+.title{font-weight:700;font-size:38px;line-height:42px}
+.rule{border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 </style>
 </head>
@@ -62,6 +69,16 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 <h3>Garage</h3><canvas data-mode="side" data-bg="garage" width="480" height="60" style="aspect-ratio:480/60" role="img" aria-label="Garage scene of people at desks with agents walking between them"></canvas>
 <h3>Cafe</h3><canvas data-mode="side" data-bg="cafe" width="480" height="60" style="aspect-ratio:480/60" role="img" aria-label="Cafe scene of people at desks with agents walking between them"></canvas>
 <h3>Outer space</h3><canvas data-mode="side" data-bg="space" width="480" height="60" style="aspect-ratio:480/60" role="img" aria-label="Outer space scene of people at desks with agents walking between them"></canvas>
+<h2>4 · Sign in</h2>
+<p>The sign-in page with its scene of agents making things, redrawn to follow the theme and mode. The buttons here do nothing.</p>
+<div class="signin">
+<canvas data-signin width="200" height="225" style="aspect-ratio:200/225" role="img" aria-label="Agents making things: one paints the Jamspace mark, one writes code, one naps, three play in a band, and two carry bricks to a stack"></canvas>
+<div class="form">
+<div class="brand"><svg width="34" height="22" viewBox="0 0 40 26" aria-hidden="true"><circle cx="13" cy="13" r="13" fill="#ffb066"/><circle cx="27" cy="13" r="13" fill="#1fb5b8"/><path d="M20 2.046A13 13 0 0 1 20 23.954A13 13 0 0 1 20 2.046Z" fill="#1f7d4a"/></svg>jamspace</div>
+<div class="fields"><div class="title">Sign in</div><button type="button">Continue with GitHub</button><button type="button">Continue with GitLab</button><p class="rule">New here? Sign in the same way and we'll set up your account.</p></div>
+<div></div>
+</div>
+</div>
 </main>
 <script>
 function JamPixel(canvas, opts) {
@@ -642,6 +659,225 @@ function JamPixel(canvas, opts) {
   };
 }
 
+function JamSignin(canvas, opts) {
+  opts = opts || {};
+  var STYLE = opts.style || 'bit', DARK = !!opts.dark, SM = STYLE !== 'bit', S = SM ? 4 : 1, t = 0;
+  var W = opts.w || canvas.width, H = opts.h || canvas.height;
+  if (opts.w) { canvas.width = W * S; canvas.height = H * S; canvas.style.imageRendering = SM ? 'auto' : 'pixelated'; canvas.style.filter = STYLE === 'art' ? 'url(#jam-rough)' : ''; }
+  var ctx = canvas.getContext('2d');
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  var raw = 0, cmap = {};
+  var INK = '#10261e', WHITE = '#ffffff', GREEN = '#1f7d4a', MUTED = '#76867e';
+  var AP = '#ffb066', LA = '#1fb5b8', SK = '#7db4ff', LI = '#c7a2f5', CI = '#d3d649';
+  var G = 204;
+  function R(x, y, w, h, c) { ctx.fillStyle = raw ? c : M(c); ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+  function M(c) {
+    if (c.charAt(0) !== '#' || (!SM && !DARK)) return c;
+    if (cmap[c]) return cmap[c];
+    var o = c;
+    if (STYLE === 'anime') o = mix(o, '#ffd3e6', 0.28);
+    else if (STYLE === 'art') o = mix(o, '#f3e6cf', 0.3);
+    var v = hx(o), r = v[0] / 255, g = v[1] / 255, b = v[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, h = 0, sa = 0;
+    if (d) { sa = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    if (STYLE === 'biz') { h = 213 / 360; sa = Math.min(sa, 0.3) * 0.8 + 0.04; }
+    if (DARK) { l = 0.11 + (1 - l) * 0.6; sa *= 0.75; }
+    function ch(p, q, u) { if (u < 0) u += 1; if (u > 1) u -= 1; return u < 1 / 6 ? p + (q - p) * 6 * u : u < 0.5 ? q : u < 2 / 3 ? p + (q - p) * (2 / 3 - u) * 6 : p; }
+    var q = l < 0.5 ? l * (1 + sa) : l + sa - l * sa, p = 2 * l - q, out = '#', cs = [ch(p, q, h + 1 / 3), ch(p, q, h), ch(p, q, h - 1 / 3)];
+    for (var i = 0; i < 3; i++) { var n = Math.round(Math.max(0, Math.min(1, cs[i])) * 255).toString(16); out += n.length < 2 ? '0' + n : n; }
+    return cmap[c] = out;
+  }
+  function circ(x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
+  function oval(x, y, rx, ry, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); }
+  function agentV(cx, fy, c, o) {
+    var w = (o.w || 17) + 0.6, h = (o.h || 17) + 0.6, r = w / 2, look = (o.look || 0) * 1.6, biz = STYLE === 'biz';
+    ctx.save();
+    if (STYLE === 'art') { ctx.translate(cx, fy); ctx.rotate((((o.seed || 0) * 13) % 9 - 4) * 0.02); ctx.translate(-cx, -fy); }
+    ctx.beginPath(); ctx.moveTo(cx - r, fy - 1.6); ctx.lineTo(cx - r, fy - h + r); ctx.arc(cx, fy - h + r, r, Math.PI, 0);
+    ctx.lineTo(cx + r, fy - 1.6); ctx.quadraticCurveTo(cx + r, fy, cx + r - 1.6, fy); ctx.lineTo(cx - r + 1.6, fy); ctx.quadraticCurveTo(cx - r, fy, cx - r, fy - 1.6); ctx.closePath();
+    ctx.fillStyle = biz ? (DARK ? '#9db4d1' : '#1f3a5f') : c; ctx.fill();
+    if (STYLE === 'anime') { ctx.lineWidth = 1.1; ctx.strokeStyle = INK; ctx.stroke(); }
+    var ey = fy - h + h * 0.46 + (o.eyeY || 0), gap = w * 0.2, eye = biz ? (DARK ? '#14243a' : WHITE) : INK;
+    if (o.sleep) { ctx.fillStyle = eye; ctx.fillRect(cx - gap - 1.5, ey + 0.6, 3, 0.9); ctx.fillRect(cx + gap - 1.5, ey + 0.6, 3, 0.9); }
+    else if (STYLE === 'anime') {
+      oval(cx - gap + look, ey, 1.7, 2.4, INK); oval(cx + gap + look, ey, 1.7, 2.4, INK);
+      circ(cx - gap + look + 0.5, ey - 0.9, 0.7, WHITE); circ(cx + gap + look + 0.5, ey - 0.9, 0.7, WHITE);
+      oval(cx - gap - 3, ey + 3.2, 1.6, 0.9, 'rgba(255,90,150,0.6)'); oval(cx + gap + 3, ey + 3.2, 1.6, 0.9, 'rgba(255,90,150,0.6)');
+    } else { circ(cx - gap + look, ey, 1.3, eye); circ(cx + gap + look, ey, 1.3, eye); }
+    if (biz && w > 14) {
+      ctx.fillStyle = DARK ? '#14243a' : WHITE; ctx.beginPath(); ctx.moveTo(cx - 3, fy - 6); ctx.lineTo(cx, fy - 3.4); ctx.lineTo(cx + 3, fy - 6); ctx.lineTo(cx + 3, fy - 0.5); ctx.lineTo(cx - 3, fy - 0.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(cx - 1, fy - 4.8); ctx.lineTo(cx + 1, fy - 4.8); ctx.lineTo(cx + 1.6, fy - 1.8); ctx.lineTo(cx, fy - 0.4); ctx.lineTo(cx - 1.6, fy - 1.8); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function hx(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function mix(a, b, k) {
+    var A = hx(a), B = hx(b), s = '#';
+    for (var i = 0; i < 3; i++) { var v = Math.round(A[i] + (B[i] - A[i]) * k).toString(16); s += v.length < 2 ? '0' + v : v; }
+    return s;
+  }
+  function L(x0, y0, x1, y1, c, w) {
+    var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+    for (var i = 0; i <= n; i++) R(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w || 1, w || 1, c);
+  }
+  function domeRaw(cx, fy, w, h, c) {
+    var r = w / 2;
+    for (var y = 0; y < h; y++) {
+      var d = y < r ? r - y - 0.5 : 0, half = d > 0 ? Math.sqrt(r * r - d * d) : r, hw = Math.floor(half - 0.2);
+      if (y === h - 1) hw -= 1;
+      R(cx - hw, fy - h + y, hw * 2 + 1, 1, c);
+    }
+  }
+  function agent(cx, fy, c, o) {
+    o = o || {};
+    if (SM) return agentV(cx, fy, c, o);
+    var w = o.w || 17, h = o.h || 17, e = mix(c, INK, 0.55), look = o.look || 0;
+    cx = Math.round(cx); fy = Math.round(fy);
+    domeRaw(cx - 1, fy, w, h, e); domeRaw(cx + 1, fy, w, h, e); domeRaw(cx, fy - 1, w, h, e); domeRaw(cx, fy + 1, w, h, e);
+    domeRaw(cx, fy, w, h, c);
+    R(cx - (w >> 1) + 1, fy - 2, w - 2, 1, mix(c, INK, 0.2));
+    var ey = fy - h + Math.round(h * 0.42) + (o.eyeY || 0), gap = w > 14 ? 3 : 2;
+    if (o.sleep) { R(cx - gap - 2, ey + 1, 3, 1, INK); R(cx + gap, ey + 1, 3, 1, INK); }
+    else {
+      var blink = ((t + (o.seed || 0)) % 230) < 5;
+      R(cx - gap - 1 + look * 2, ey + (blink ? 2 : 0), 2, blink ? 1 : 3, INK); R(cx + gap + look * 2, ey + (blink ? 2 : 0), 2, blink ? 1 : 3, INK);
+    }
+  }
+  function hand(x, y, c) {
+    if (SM) { if (STYLE === 'anime') circ(x, y, 2.3, INK); circ(x, y, STYLE === 'anime' ? 1.7 : 2.1, STYLE === 'biz' ? (DARK ? '#9db4d1' : '#1f3a5f') : c); return; } R(x - 2, y - 1, 5, 3, mix(c, INK, 0.55)); R(x - 1, y - 2, 3, 5, mix(c, INK, 0.55)); R(x - 1, y - 1, 3, 3, c); }
+  function disc(cx, cy, r, c) { for (var y = -r; y <= r; y++) { var hw = Math.floor(Math.sqrt(r * r - y * y + r * 0.6)); R(cx - hw, cy + y, hw * 2 + 1, 1, c); } }
+  function brick(x, y, c) { R(x, y, 13, 7, mix(c, INK, 0.55)); R(x, y, 12, 6, c); R(x + 1, y + 1, 10, 1, mix(c, WHITE, 0.35)); }
+  function note(x, y, c, two) {
+    R(x, y, 3, 2, c); R(x + 2, y - 7, 1, 8, c);
+    if (two) { R(x + 7, y - 1, 3, 2, c); R(x + 9, y - 8, 1, 8, c); R(x + 2, y - 8, 8, 1, c); R(x + 2, y - 7, 8, 1, c); }
+    else { R(x + 3, y - 7, 2, 1, c); R(x + 4, y - 6, 1, 2, c); }
+  }
+  function cloud(x, y) { R(x + 3, y, 12, 3, WHITE); R(x, y + 2, 22, 4, WHITE); R(x + 14, y - 2, 6, 3, WHITE); }
+
+  function rawly(fn) { return function () { raw++; try { return fn.apply(null, arguments); } finally { raw--; } }; }
+  agent = rawly(agent); hand = rawly(hand); brick = rawly(brick);
+
+  function draw() {
+    var i, k, beat = (t / 16) | 0;
+    R(0, 0, W, H, '#eaf3ee');
+    cloud(((t / 14) % 260) - 30, 14); cloud(((t / 20 + 150) % 260) - 30, 98); cloud(((t / 17 + 70) % 260) - 30, 160);
+    R(0, G, W, H - G, '#d8e0dc'); R(0, G, W, 2, INK);
+    for (i = 0; i < W; i += 16) R(i + 5, G + 8, 6, 1, '#c3cec8');
+
+    /* painter */
+    R(18, 78, 78, 2, INK); R(22, 80, 2, 3, INK); R(90, 80, 2, 3, INK);
+    L(58, 77, 67, 40, INK); L(76, 77, 67, 40, INK); R(67, 36, 1, 5, INK);
+    R(49, 35, 36, 28, INK); R(50, 36, 34, 26, WHITE);
+    var pp = (t % 640) / 640, tipx = 0, tipy = 49, col = AP;
+    raw++;
+    for (var py = -8; py <= 8; py++) for (var px = -8; px <= 17; px++) {
+      var inA = px * px + py * py <= 68, dx = px - 9, inB = dx * dx + py * py <= 68, X = 62 + px, Y = 49 + py;
+      var sweep = function (a, b) { return (px + 8) / 26 <= (pp - a) / (b - a); };
+      if (inA && inB) { if (pp > 0.58 && sweep(0.58, 0.72)) R(X, Y, 1, 1, GREEN); else if (sweep(0, 0.28) || pp >= 0.28) R(X, Y, 1, 1, AP); }
+      else if (inA) { if (sweep(0, 0.28) || pp >= 0.28) R(X, Y, 1, 1, AP); }
+      else if (inB) { if (pp > 0.3 && (sweep(0.3, 0.56) || pp >= 0.56)) R(X, Y, 1, 1, LA); }
+    }
+    raw--;
+    if (pp < 0.28) { tipx = 54 + pp / 0.28 * 17; col = AP; }
+    else if (pp < 0.56) { tipx = 63 + (pp - 0.3) / 0.26 * 17; col = LA; }
+    else if (pp < 0.72) { tipx = 63 + (pp - 0.58) / 0.14 * 8; col = GREEN; }
+    else { tipx = 52; tipy = 58; col = GREEN; }
+    tipy += pp < 0.72 ? Math.round(Math.sin(t / 5) * 5) : 0;
+    R(48, 63, 38, 2, INK);
+    R(86, 72, 7, 6, col); R(85, 71, 9, 2, INK);
+    var pb = Math.round(Math.sin(t / 20));
+    agent(34, 78 + pb, LI, { look: 1, seed: 40 });
+    R(27, 58 + pb, 13, 3, INK); R(29, 56 + pb, 9, 2, INK); R(34, 55 + pb, 2, 1, INK);
+    var hxp = Math.round(tipx) - 7, hyp = Math.round(tipy) + 6;
+    L(hxp, hyp, Math.round(tipx) - 1, Math.round(tipy), INK); R(Math.round(tipx) - 1, Math.round(tipy) - 1, 2, 2, col);
+    hand(hxp, hyp, LI);
+
+    /* coder and napper */
+    R(113, 65, 74, 2, INK); R(117, 67, 2, 3, INK); R(181, 67, 2, 3, INK);
+    R(146, 14, 38, 29, INK); R(147, 15, 36, 27, WHITE); R(147, 21, 36, 1, INK); R(149, 17, 2, 2, MUTED); R(153, 17, 2, 2, MUTED);
+    var cyc = t % 330, lines = [[150, 15, SK], [153, 21, INK], [153, 13, GREEN], [150, 18, INK]];
+    for (i = 0; i < 4; i++) { var len = Math.max(0, Math.min(1, (cyc - i * 45) / 40)) * lines[i][1]; if (len >= 1) R(lines[i][0], 25 + i * 4, Math.round(len), 2, lines[i][2]); }
+    if (cyc < 290 && (t >> 4) % 2) { var li = Math.min(3, (cyc / 45) | 0); R(lines[li][0] + Math.round(Math.max(0, Math.min(1, (cyc - li * 45) / 40)) * lines[li][1]) + 1, 25 + li * 4, 1, 2, INK); }
+    R(124, 58, 13, 3, INK); R(126, 61, 1, 4, INK); R(134, 61, 1, 4, INK);
+    agent(130, 58, SK, { look: 1, seed: 90, eyeY: 1 });
+    R(141, 52, 30, 2, INK); R(144, 54, 2, 11, INK); R(167, 54, 2, 11, INK);
+    R(147, 50, 13, 2, INK); L(160, 50, 164, 42, INK, 2);
+    hand(149, 48 - (beat % 2), SK); hand(155, 48 - ((beat + 1) % 2), SK);
+    var br = ((t / 70) | 0) % 2;
+    agent(178, 65, AP, { w: 13, h: 13 + br, sleep: true });
+    for (i = 0; i < 2; i++) { var zp = ((t + i * 60) % 120) / 120, zx = 185 + i * 3 + Math.round(zp * 4), zy = 50 - Math.round(zp * 14) - i * 2; if (zp < 0.85) { R(zx, zy, 4, 1, INK); R(zx + 2, zy + 1, 1, 1, INK); R(zx + 1, zy + 2, 1, 1, INK); R(zx, zy + 3, 4, 1, INK); } }
+
+    /* band */
+    R(24, 141, 152, 2, INK); R(28, 143, 2, 3, INK); R(170, 143, 2, 3, INK);
+    var nts = [[52, 112, INK, 0, 0], [72, 116, GREEN, 1, 50], [118, 108, INK, 0, 100], [156, 110, GREEN, 0, 150]];
+    for (i = 0; i < 4; i++) { var np = ((t + nts[i][4]) % 200) / 200; if (np < 0.8) note(nts[i][0] + Math.round(Math.sin(np * 6) * 2), nts[i][1] - Math.round(np * 16), nts[i][2], nts[i][3]); }
+    var sw = Math.round(Math.sin(t / 16) * 1.2);
+    agent(50 + sw, 141, AP, { look: -1, seed: 10, eyeY: -2 });
+    var gx = 50 + sw;
+    L(gx + 2, 134, gx + 17, 126, INK, 2); R(gx + 16, 124, 4, 4, INK);
+    disc(gx - 3, 135, 5, mix(GREEN, INK, 0.5)); disc(gx - 3, 135, 4, GREEN); R(gx - 4, 134, 2, 2, INK);
+    hand(gx + 13, 128, AP); hand(gx - 2 + (beat % 2), 132 + (beat % 2) * 2, AP);
+    agent(100, 131 - (beat % 2), LA, { w: 19, h: 19, seed: 60 });
+    R(79, 119, 1, 22, INK); R(121, 119, 1, 22, INK);
+    R(72, 118 + (beat % 4 === 0 ? 1 : 0), 15, 2, MUTED); R(114, 118 + (beat % 4 === 2 ? 1 : 0), 15, 2, MUTED);
+    R(84, 125, 12, 2, INK); R(85, 127, 10, 7, WHITE); R(84, 127, 1, 7, INK); R(95, 127, 1, 7, INK); R(85, 134, 10, 1, INK);
+    R(104, 125, 12, 2, INK); R(105, 127, 10, 7, WHITE); R(104, 127, 1, 7, INK); R(115, 127, 1, 7, INK); R(105, 134, 10, 1, INK);
+    disc(100, 133, 8, INK); disc(100, 133, 7, WHITE); disc(100, 133, 3, GREEN);
+    var up = beat % 2;
+    L(91, up ? 119 : 122, 86, up ? 113 : 120, INK); hand(92, up ? 120 : 123, LA);
+    L(109, up ? 122 : 119, 114, up ? 120 : 113, INK); hand(108, up ? 123 : 120, LA);
+    agent(141 - sw, 141, CI, { look: 1, seed: 130 });
+    L(153, 141, 168, 131, INK); L(168, 141, 153, 131, INK);
+    R(150, 125, 26, 6, INK); R(151, 126, 24, 3, WHITE); for (k = 0; k < 5; k++) R(154 + k * 4 + (k > 1 ? 1 : 0), 126, 1, 2, INK);
+    hand(156, 123 + (beat % 2), CI); hand(165, 123 + ((beat + 1) % 3 ? 0 : 1), CI);
+
+    /* bricks */
+    var base = [[150, 197], [164, 197], [178, 197], [157, 189], [171, 189]], slots = [[157, 181], [171, 181]];
+    for (i = 0; i < 5; i++) brick(base[i][0], base[i][1], GREEN);
+    var cyc2 = t % 900;
+    function runner(start, c, slot) {
+      var u = cyc2 - start, x, has, dir;
+      if (u < 0 || u > 620) return u > 620;
+      if (u < 300) { x = -14 + u * (154 / 300); has = true; dir = 1; }
+      else if (u < 330) { x = 140; has = false; dir = 1; }
+      else { x = 140 - (u - 330) * (160 / 290); has = false; dir = -1; }
+      var moving = u < 300 || u >= 330, st = ((t / 7) | 0) % 2, hop = moving && st ? 1 : 0;
+      R(x - 6, G - 2, 4, 2, mix(c, INK, 0.55)); R(x + 3, G - 2, 4, 2, mix(c, INK, 0.55));
+      if (moving) R(x + (st ? -6 : 3), G - 3, 4, 1, mix(c, INK, 0.55));
+      agent(x, G - 2 - hop, c, { look: dir, seed: start });
+      if (has) { brick(x - 6, G - 29 - hop, mix(c, WHITE, 0.45)); hand(x - 7, G - 21 - hop, c); hand(x + 7, G - 21 - hop, c); }
+      else if (u < 330) { var k2 = (u - 300) / 30, s = slots[slot]; brick(Math.round(134 + (s[0] - 134) * k2), Math.round(G - 29 + (s[1] - (G - 29)) * k2 - Math.sin(k2 * 3.14) * 8), k2 > 0.6 ? GREEN : mix(c, WHITE, 0.45)); }
+      return u >= 330;
+    }
+    var p1 = cyc2 >= 330, p2 = cyc2 >= 530;
+    if (p1 && cyc2 < 870) brick(slots[0][0], slots[0][1], GREEN);
+    if (p2 && cyc2 < 870) brick(slots[1][0], slots[1][1], GREEN);
+    var rx = ((t * 0.7) % 300) - 40, rs = ((t / 6) | 0) % 2;
+    R(rx - 5, G - 2, 3, 2, mix(LI, INK, 0.55)); R(rx + 2, G - 2, 3, 2, mix(LI, INK, 0.55));
+    agent(rx, G - 2 - rs, LI, { w: 13, h: 13, look: 1, seed: 200 });
+    note(rx - 14, G - 14 - (((t / 9) | 0) % 2), INK, 0);
+    runner(0, AP, 0); runner(200, LA, 1);
+  }
+
+  var raf = 0, last = 0, acc = 0, running = false;
+  var mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function frame(now) {
+    if (!running) return;
+    acc += Math.min(100, now - (last || now)); last = now;
+    var n = 0;
+    while (acc >= 16.6 && n < 6) { t++; acc -= 16.6; n++; }
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+  function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+  function play() { stop(); if (mq && mq.matches) { if (t < 10) t = opts.still || 250; draw(); return; } running = true; last = 0; raf = requestAnimationFrame(frame); }
+  function onMq() { play(); }
+  if (mq) { if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq); }
+  return {
+    play: play, pause: stop, warm: function (n) { t = n; draw(); },
+    destroy: function () { stop(); if (mq) { if (mq.removeEventListener) mq.removeEventListener('change', onMq); else if (mq.removeListener) mq.removeListener(onMq); } }
+  };
+}
+
 (function () {
   var state = { style: 'bit', mode: 'light' }, scenes = [], still = 0;
   var m = /^#(bit|anime|biz|art)-(light|dark)(?:-(\d+))?$/.exec(location.hash);
@@ -661,6 +897,12 @@ function JamPixel(canvas, opts) {
       c._jam = s; scenes.push(s);
       if (still) s.warm(still); else if (io) { s.warm(1); io.unobserve(c); io.observe(c); } else s.play();
     });
+    var sc = document.querySelector('canvas[data-signin]');
+    if (sc) {
+      var ss = JamSignin(sc, { style: state.style, dark: state.mode === 'dark', w: 200, h: 225 });
+      sc._jam = ss; scenes.push(ss);
+      if (still) ss.warm(still); else if (io) { ss.warm(1); io.unobserve(sc); io.observe(sc); } else ss.play();
+    }
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[data-set]');
