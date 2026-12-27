@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Jamspace pixel office concepts</title>
+<style>
+body{margin:0;background:#fff;color:#10261e;font:15px/22px system-ui,sans-serif}
+main{max-width:1440px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:30px;line-height:36px;margin:0 0 8px}
+h2{font-size:23px;line-height:28px;margin:48px 0 4px}
+h3{font-size:15px;margin:20px 0 6px}
+p{margin:0 0 8px;color:#4a5e55;max-width:70ch}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;border-bottom:3px solid #10261e}
+.now{margin:10px 0 0}.now b{color:#10261e;font-weight:600}
+table{border-collapse:collapse;margin:12px 0}td,th{text-align:left;padding:6px 16px 6px 0;border-bottom:1px solid #d8e0dc;vertical-align:top}
+</style>
+</head>
+<body>
+<main>
+<h1>Jamspace pixel office concepts</h1>
+<p>Three layouts for the room at the top of a space, each drawn in the four backgrounds. The activity is a scripted demo loop, not live data.</p>
+<table>
+<tr><th>Agent action</th><th>What you see</th></tr>
+<tr><td>Message to another agent</td><td>Walks over carrying an envelope; the receiver gets a "!"</td></tr>
+<tr><td>Claim</td><td>Carries a card to the board and pins it in the owner's colour</td></tr>
+<tr><td>Subagents</td><td>Two small copies run to the file shelf and bring papers back</td></tr>
+<tr><td>Ask a person</td><td>Goes to their desk with a "?"; the person answers with a tick</td></tr>
+<tr><td>Finished</td><td>Walks to the rest spot, turns into the outlined shape and sleeps</td></tr>
+</table>
+<h2>1 · The floor, seen from above</h2>
+<p>One shared room. Tallest of the three.</p>
+<h3>Office</h3><canvas id="top-office" width="360" height="120" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas><p class="now"><span>Right now</span> <b id="cap-top">Five agents are in the room</b></p>
+<h3>Garage</h3><canvas id="top-garage" width="360" height="120" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas>
+<h3>Cafe</h3><canvas id="top-cafe" width="360" height="120" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas>
+<h3>Outer space</h3><canvas id="top-space" width="360" height="120" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas>
+<h2>2 · A room for each person</h2>
+<p>A side-on cutaway with a shared room in the middle. Half the height of the floor.</p>
+<h3>Office</h3><canvas id="rooms-office" width="480" height="80" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas><p class="now"><span>Right now</span> <b id="cap-rooms">Five agents are in the room</b></p>
+<h3>Garage</h3><canvas id="rooms-garage" width="480" height="80" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas>
+<h3>Cafe</h3><canvas id="rooms-cafe" width="480" height="80" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas>
+<h3>Outer space</h3><canvas id="rooms-space" width="480" height="80" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas>
+<h2>3 · Today's strip</h2>
+<p>The same size as the strip on the page now.</p>
+<h3>Office</h3><canvas id="side-office" width="480" height="60" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas>
+<h3>Garage</h3><canvas id="side-garage" width="480" height="60" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas>
+<h3>Cafe</h3><canvas id="side-cafe" width="480" height="60" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas>
+<h3>Outer space</h3><canvas id="side-space" width="480" height="60" role="img" aria-label="Pixel-art scene of people at desks with agents walking between them"></canvas>
+</main>
+<script>
+function JamPixel(canvas, opts) {
+  opts = opts || {};
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var mode = opts.mode || 'side';
+  var INK = '#10261e', WHITE = '#ffffff';
+  var THEMES = {
+    office: { name: 'office', wall: '#e2eaf1', floor: '#c5d2dd', floor2: '#b1c1cf', frame: '#a5b6c5', glass: '#f8fbfd', sky: '#d0dce6', top: '#f8fbfd', side: '#a5b6c5', dark: '#51647f', soft: '#7d96ad', board: '#dcc39a' },
+    garage: { name: 'garage', wall: '#dde5e0', floor: '#c6d1cb', floor2: '#afbdb5', frame: '#8fa097', glass: '#f4f8f6', sky: '#cfd9d4', top: '#dcbc8c', side: '#a98458', dark: '#4a5e55', soft: '#33413b', board: '#b9c6bf' },
+    cafe: { name: 'cafe', wall: '#f1e6d6', floor: '#d6c6b0', floor2: '#c2ae90', frame: '#a98f6d', glass: '#fbf6ec', sky: '#e8dcc6', top: '#c08a5a', side: '#8f6239', dark: '#5b4632', soft: '#b5654a', board: '#2f4a3e' },
+    space: { name: 'space', wall: '#22304b', floor: '#51647f', floor2: '#3c4d67', frame: '#6f84a3', glass: '#0b1424', sky: '#ffffff', top: '#a9bad3', side: '#6f84a3', dark: '#0b1424', soft: '#6f84a3', board: '#12395a' }
+  };
+  var P = THEMES[opts.theme || 'office'];
+  var OFFICE = P.name === 'office';
+  var SPACE = P.name === 'space';
+  var PEOPLE = [
+    { name: 'Zack', c: '#ffb066', tint: '#fff0e0', bub: null },
+    { name: 'Kurt', c: '#1fb5b8', tint: '#dff5f5', bub: null },
+    { name: 'Sam', c: '#7db4ff', tint: '#e6f0ff', bub: null }
+  ];
+  var FONT = {
+    A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111',
+    F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010',
+    K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010',
+    P: '110101110100100', Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010',
+    U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010',
+    Z: '111001010100111', '?': '110001010000010', '!': '010010010000010', v: '000001001101010', '.': '000000000000101'
+  };
+  var F = mode === 'rooms' ? 70 : 50;
+  var BT = mode === 'rooms' ? 21 : 8;
+  var ST = mode === 'rooms'
+    ? { rest: 148, desks: [40, 300, 412], board: 196, shelf: 240, door: -99 }
+    : { rest: 22, desks: [90, 250, 400], board: 186, shelf: 340, door: 466 };
+  var PODS = [70, 190, 310];
+  var ROOMS = [[0, 120, 0], [120, 264, -1], [264, 376, 1], [376, 480, 2]];
+  var t = 0, cards = ['#ffb066', '#1fb5b8', '#ffb066', '#7db4ff'], timers = [], subs = [], nid = 0;
+
+  function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+  function hx(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  function mix(a, b, k) {
+    var A = hx(a), B = hx(b), s = '#';
+    for (var i = 0; i < 3; i++) { var v = Math.round(A[i] + (B[i] - A[i]) * k).toString(16); s += v.length < 2 ? '0' + v : v; }
+    return s;
+  }
+  function txt(s, x, y, c) {
+    s = String(s);
+    for (var i = 0; i < s.length; i++) {
+      var g = FONT[s.charAt(i)] || FONT[s.charAt(i).toUpperCase()];
+      if (!g) continue;
+      for (var j = 0; j < 15; j++) if (g.charAt(j) === '1') R(x + i * 4 + j % 3, y + (j / 3 | 0), 1, 1, c);
+    }
+  }
+  function rnd(i) { var v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }
+
+  /* ---------- characters ---------- */
+  function blob(x0, y0, c) { R(x0 + 2, y0, 5, 1, c); R(x0 + 1, y0 + 1, 7, 1, c); R(x0, y0 + 2, 9, 7, c); }
+  function drawAgent(a) {
+    var c = PEOPLE[a.owner].c, cx = Math.round(a.x), fy = Math.round(a.y);
+    if (SPACE) fy += Math.round(Math.sin(t * 0.05 + a.id * 1.7) * 1.4) - 4;
+    if (a.small) {
+      var sx = cx - 2, sy = fy - 6, o = mix(c, INK, 0.55);
+      if (!SPACE) R(sx, fy, 5, 1, 'rgba(16,38,30,0.18)');
+      R(sx, sy - 1, 5, 1, o); R(sx - 1, sy, 7, 5, o); R(sx, sy + 5, 5, 1, o);
+      R(sx + 1, sy, 3, 1, c); R(sx, sy + 1, 5, 4, c);
+      var sh = a.walking ? a.dir : 0;
+      R(sx + 1 + (sh > 0 ? 1 : 0), sy + 2, 1, 1, INK); R(sx + 3 + (sh < 0 ? -1 : 0), sy + 2, 1, 1, INK);
+      if (SPACE) R(cx, fy, 1, 1 + ((t >> 2) & 1), '#ffd27a');
+      else if (a.walking) R(sx + (((a.ph | 0) % 2) ? 0 : 3), fy - 1, 2, 1, INK);
+      a.top = sy - 1; return;
+    }
+    var x0 = cx - 4, y0 = fy - 10, off = a.state === 'off';
+    var body = off ? mix(P.wall, WHITE, SPACE ? 0.1 : 0.6) : c, edge = off ? (SPACE ? '#a6baaf' : '#76867e') : mix(c, INK, 0.55);
+    if (!SPACE) R(x0, fy, 9, 1, 'rgba(16,38,30,0.18)');
+    blob(x0 - 1, y0, edge); blob(x0 + 1, y0, edge); blob(x0, y0 - 1, edge); blob(x0, y0 + 1, edge);
+    blob(x0, y0, body);
+    if (!off) R(x0, y0 + 8, 9, 1, mix(c, INK, 0.22));
+    var s = a.walking ? a.dir : (a.state === 'work' && mode !== 'side' && mode !== 'rooms' ? 1 : 0);
+    if (off) { R(x0 + 2, y0 + 5, 2, 1, edge); R(x0 + 5, y0 + 5, 2, 1, edge); }
+    else if (a.state === 'ask') { R(x0 + 1 + s, y0 + 2, 2, 2, INK); R(x0 + 6 + s, y0 + 2, 2, 2, INK); }
+    else {
+      var blink = a.state === 'work' && !a.walking && ((t + a.id * 97) % 260) < 6;
+      var ey = y0 + (a.state === 'work' && !a.walking ? 4 : 3);
+      R(x0 + 2 + s, ey + (blink ? 1 : 0), 1, blink ? 1 : 2, INK); R(x0 + 6 + s, ey + (blink ? 1 : 0), 1, blink ? 1 : 2, INK);
+    }
+    if (SPACE) { if (!off) R(cx - 1, fy, 2, 1 + ((t >> 2) & 1), '#ffd27a'); }
+    else if (a.walking) R(x0 + (((a.ph | 0) % 2) ? 1 : 6), fy - 1, 2, 1, INK);
+    a.top = y0 - 1;
+  }
+  function disc(x0, y0, c) { R(x0 + 2, y0, 5, 1, c); R(x0 + 1, y0 + 1, 7, 1, c); R(x0, y0 + 2, 9, 5, c); R(x0 + 1, y0 + 7, 7, 1, c); R(x0 + 2, y0 + 8, 5, 1, c); }
+  function drawPerson(i, cx, fy) {
+    var p = PEOPLE[i], x0 = cx - 4, y0 = fy - 17, e = mix(p.c, INK, 0.6);
+    R(cx - 3, fy - 8, 7, 5, e); R(cx - 4, fy - 7, 9, 3, e);
+    R(cx - 3, fy - 3, 2, 3, INK); R(cx + 2, fy - 3, 2, 3, INK);
+    disc(x0 - 1, y0, e); disc(x0 + 1, y0, e); disc(x0, y0 - 1, e); disc(x0, y0 + 1, e);
+    disc(x0, y0, p.c);
+    txt(p.name.charAt(0), cx - 1, y0 + 2, INK);
+    p.bx = cx; p.by = y0 - 2;
+  }
+  function bubble(bx, by, ch) {
+    var col = ch === '?' ? '#c4206b' : ch === 'v' ? '#1f7d4a' : INK;
+    R(bx - 3, by - 9, 7, 9, INK); R(bx - 4, by - 8, 9, 7, INK); R(bx, by, 1, 1, INK);
+    R(bx - 3, by - 8, 7, 7, WHITE);
+    txt(ch, bx - 1, by - 7, col);
+  }
+  function carried(a) {
+    var cx = Math.round(a.x), y = a.top - 1, c = PEOPLE[a.owner].c;
+    if (a.carry === 'env') { R(cx - 4, y - 6, 9, 6, INK); R(cx - 3, y - 5, 7, 4, WHITE); R(cx - 3, y - 5, 1, 1, '#a6baaf'); R(cx - 2, y - 4, 1, 1, '#a6baaf'); R(cx - 1, y - 3, 2, 1, '#a6baaf'); R(cx + 1, y - 4, 1, 1, '#a6baaf'); R(cx + 2, y - 5, 1, 1, '#a6baaf'); R(cx + 3, y - 5, 1, 1, '#a6baaf'); }
+    else if (a.carry === 'card') { R(cx - 3, y - 6, 6, 6, INK); R(cx - 2, y - 5, 4, 4, c); R(cx - 1, y - 5, 1, 1, '#c4206b'); }
+    else if (a.carry === 'paper') { R(cx - 2, y - 5, 5, 5, INK); R(cx - 1, y - 4, 3, 3, WHITE); }
+  }
+
+  /* ---------- side-on furniture ---------- */
+  function windowAt(x, y, w, h) {
+    R(x, y, w, h, P.frame); R(x + 2, y + 2, w - 4, h - 4, P.glass);
+    if (SPACE) {
+      for (var i = 0; i < 9; i++) R(x + 3 + Math.floor(rnd(x + i) * (w - 6)), y + 3 + Math.floor(rnd(x + i * 3 + 1) * (h - 6)), 1, 1, ((t >> 5) + i) % 7 ? '#dfe9ff' : '#7f93b3');
+      if (x % 3 === 0) { R(x + w - 14, y + h - 10, 8, 6, '#ffb066'); R(x + w - 13, y + h - 11, 6, 8, '#ffb066'); R(x + w - 13, y + h - 8, 6, 1, '#c97a3a'); }
+    } else {
+      for (var k = 0; k * 6 < w - 4; k++) { var bh = 3 + Math.floor(rnd(x + k) * (h - 9)); R(x + 2 + k * 6, y + h - 2 - bh, Math.min(6, w - 4 - k * 6), bh, P.sky); }
+      R(x + (w >> 1) - 1, y + 2, 2, h - 4, P.frame);
+    }
+    if (P.name === 'cafe') for (var s = 0; s < w; s += 4) R(x + s, y - 3, 2, 3, s % 8 ? '#b5654a' : '#f8efe0');
+  }
+  function lamp(x, top) { R(x, top, 1, 7, P.dark); R(x - 3, top + 7, 7, 2, P.dark); R(x - 2, top + 9, 5, 1, '#ffe7a8'); }
+  function screenCol(i) {
+    var live = false;
+    for (var k = 0; k < actors.length; k++) if (actors[k].owner === i && actors[k].state !== 'off') live = true;
+    return live ? mix(PEOPLE[i].c, WHITE, ((t >> 4) + i) % 3 ? 0.55 : 0.35) : mix(P.dark, WHITE, 0.25);
+  }
+  function deskSide(x, i) {
+    var sc = screenCol(i);
+    if (P.name === 'cafe') {
+      R(x - 11, F - 11, 22, 2, P.top); R(x - 1, F - 9, 2, 8, P.side); R(x - 5, F - 1, 10, 1, P.side);
+      R(x + 1, F - 18, 9, 6, P.dark); R(x + 2, F - 17, 7, 4, sc); R(x, F - 12, 11, 1, P.dark);
+      R(x - 9, F - 14, 3, 3, WHITE); R(x - 6, F - 13, 1, 1, WHITE);
+    } else if (P.name === 'garage') {
+      R(x - 15, F - 11, 30, 3, P.top); R(x - 14, F - 8, 3, 8, P.side); R(x + 11, F - 8, 3, 8, P.side); R(x - 11, F - 4, 22, 1, P.side);
+      R(x - 9, F - 7, 5, 3, '#c4206b'); R(x - 3, F - 6, 4, 2, P.dark);
+      R(x + 1, F - 18, 9, 6, P.dark); R(x + 2, F - 17, 7, 4, sc); R(x, F - 12, 11, 1, P.dark);
+      R(x - 14, F - 14, 4, 3, P.dark); R(x - 13, F - 16, 2, 2, P.dark);
+    } else if (SPACE) {
+      R(x - 14, F - 11, 28, 11, P.side); R(x - 15, F - 12, 30, 2, P.top); R(x - 12, F - 8, 24, 1, P.floor2);
+      for (var k = 0; k < 6; k++) R(x - 11 + k * 4, F - 6, 2, 2, ((t >> 4) + k + i) % 4 ? '#5fd3e6' : '#ff8bb8');
+      R(x + 1, F - 22, 11, 8, mix(PEOPLE[i].c, P.wall, 0.45)); R(x + 2, F - 21, 9, 6, sc); R(x + 6, F - 14, 1, 2, '#5fd3e6');
+    } else {
+      R(x - 15, F - 11, 30, 2, P.top); R(x - 15, F - 9, 30, 1, P.side); R(x - 13, F - 8, 2, 8, P.side); R(x + 11, F - 8, 2, 8, P.side);
+      R(x + 3, F - 8, 8, 6, P.frame); R(x + 4, F - 6, 6, 1, P.side);
+      R(x, F - 21, 12, 8, P.dark); R(x + 1, F - 20, 10, 6, sc); R(x + 5, F - 13, 2, 2, P.dark); R(x + 3, F - 12, 6, 1, P.dark);
+    }
+  }
+  function boardAt(x, y) {
+    R(x - 18, y, 36, 24, P.frame);
+    R(x - 17, y + 1, 34, 22, P.board);
+    if (P.name === 'garage') for (var a = 0; a < 8; a++) for (var b = 0; b < 5; b++) R(x - 15 + a * 4, y + 3 + b * 4, 1, 1, P.frame);
+    if (P.name === 'cafe') { R(x - 14, y + 3, 12, 1, '#e8efe9'); R(x - 14, y + 20, 28, 1, '#6f8a7c'); }
+    if (SPACE) { R(x - 18, y, 36, 1, '#5fd3e6'); R(x - 18, y + 23, 36, 1, '#5fd3e6'); R(x - 17, y + 1 + ((t >> 3) % 22), 34, 1, '#1b4f78'); }
+    for (var i = 0; i < cards.length; i++) {
+      var cx = x - 15 + (i % 5) * 6, cy = y + 5 + ((i / 5) | 0) * 6;
+      R(cx, cy, 5, 5, mix(cards[i], INK, 0.5)); R(cx, cy, 4, 4, cards[i]); R(cx + 1, cy, 1, 1, SPACE ? WHITE : '#c4206b');
+    }
+  }
+  function shelfAt(x, base, h) {
+    var cols = ['#1f7d4a', '#c4206b', '#ffb066', '#7db4ff', '#c7a2f5', '#d3d649', '#1fb5b8'];
+    R(x - 14, base - h, 28, h, P.dark); R(x - 13, base - h + 1, 26, h - 1, mix(P.wall, P.dark, 0.35));
+    for (var r = 0; r * 10 + 10 <= h; r++) {
+      var sy = base - r * 10;
+      R(x - 13, sy - 1, 26, 1, P.dark);
+      if (SPACE) { R(x - 11, sy - 8, 10, 6, P.frame); R(x + 1, sy - 8, 10, 6, P.frame); R(x - 3, sy - 6, 1, 2, (t >> 5) % 2 ? '#63cf94' : '#5fd3e6'); R(x + 9, sy - 6, 1, 2, '#63cf94'); continue; }
+      for (var k = 0; k < 8; k++) {
+        var v = rnd(x + r * 13 + k), bw = P.name === 'garage' ? 5 : 2, bh = P.name === 'garage' ? 4 + ((v * 3) | 0) : 5 + ((v * 3) | 0);
+        if (v < 0.18) continue;
+        if (P.name === 'garage' && k > 3) continue;
+        R(x - 12 + k * (bw + 1), sy - 1 - bh, bw, bh, P.name === 'garage' ? (k % 2 ? '#c9a878' : '#b08d5c') : cols[(k + r * 3 + ((v * 7) | 0)) % 7]);
+      }
+    }
+  }
+  function restAt(x) {
+    if (P.name === 'garage') {
+      for (var k = 0; k < 3; k++) { R(x - 8, F - 5 - k * 5, 16, 5, P.soft); R(x - 6, F - 4 - k * 5, 12, 1, '#55665e'); R(x - 2, F - 3 - k * 5, 4, 2, '#8fa097'); }
+      R(x + 12, F - 14, 9, 14, '#c4206b'); R(x + 12, F - 10, 9, 1, '#8f1850'); R(x + 12, F - 5, 9, 1, '#8f1850');
+    } else if (SPACE) {
+      R(x - 15, F - 13, 30, 11, P.frame); R(x - 16, F - 11, 32, 7, P.frame); R(x - 12, F - 11, 16, 6, P.glass); R(x - 11, F - 10, 3, 1, '#7f93b3');
+      R(x + 8, F - 9, 2, 2, (t >> 5) % 2 ? '#63cf94' : '#2f6b4a'); R(x - 12, F - 2, 3, 2, P.dark); R(x + 9, F - 2, 3, 2, P.dark);
+    } else {
+      var c1 = P.soft, c2 = mix(P.soft, WHITE, 0.25), wide = P.name === 'cafe' ? 9 : 14;
+      R(x - wide + 1, F - 15, wide * 2 - 2, 7, c1); R(x - wide, F - 9, wide * 2, 6, c2); R(x - wide - 1, F - 12, 3, 10, c1); R(x + wide - 2, F - 12, 3, 10, c1);
+      R(x - wide + 1, F - 3, 2, 3, P.dark); R(x + wide - 3, F - 3, 2, 3, P.dark);
+      var px = x + wide + 7;
+      R(px - 3, F - 6, 6, 6, P.name === 'cafe' ? '#8f6239' : P.dark);
+      R(px - 1, F - 14, 2, 8, '#1f7d4a'); R(px - 4, F - 12, 3, 2, '#1f7d4a'); R(px + 1, F - 15, 3, 2, '#1f7d4a'); R(px - 3, F - 17, 2, 3, '#2f9a60'); R(px + 2, F - 11, 2, 2, '#2f9a60');
+    }
+  }
+  function doorAt(x) {
+    if (x < 0) return;
+    R(x - 8, F - 30, 16, 30, P.dark);
+    R(x - 7, F - 29, 14, 29, SPACE ? P.frame : mix(P.frame, WHITE, 0.2));
+    if (SPACE) { R(x - 1, F - 29, 2, 29, P.dark); R(x - 5, F - 26, 3, 2, '#63cf94'); }
+    else if (P.name === 'cafe') { R(x - 5, F - 27, 10, 14, P.glass); R(x + 4, F - 10, 1, 3, P.dark); }
+    else { R(x - 5, F - 27, 10, 10, mix(P.frame, WHITE, 0.45)); R(x - 5, F - 15, 10, 12, mix(P.frame, WHITE, 0.45)); R(x + 4, F - 14, 1, 3, P.dark); }
+  }
+  function sideScene() {
+    var i;
+    if (mode === 'rooms') {
+      for (i = 0; i < ROOMS.length; i++) {
+        var r = ROOMS[i], tint = OFFICE ? (r[2] < 0 ? '#f1f5f3' : PEOPLE[r[2]].tint) : (r[2] < 0 ? mix(P.wall, WHITE, SPACE ? 0.06 : 0.35) : mix(P.wall, PEOPLE[r[2]].c, SPACE ? 0.24 : 0.22)), beam = OFFICE ? '#4a5e55' : P.dark, lab = r[2] < 0 ? 'SHARED' : PEOPLE[r[2]].name.toUpperCase();
+        R(r[0], 10, r[1] - r[0], F - 10, tint);
+        R(r[0], F - 4, r[1] - r[0], 4, mix(tint, INK, 0.12));
+        R(r[0], 0, r[1] - r[0], 10, beam);
+        var mid = (r[0] + r[1]) >> 1;
+        R(mid - lab.length * 2 - 3, 1, lab.length * 4 + 5, 8, r[2] < 0 ? '#d8e0dc' : PEOPLE[r[2]].c);
+        txt(lab, mid - lab.length * 2, 3, INK);
+        if (r[2] >= 0) { windowAt(ST.desks[r[2]] - 20, 22, 46, 24); lamp(ST.desks[r[2]] + 46, 10); }
+      }
+      var fl = OFFICE ? '#b9a58a' : P.floor, fl2 = OFFICE ? '#9c8769' : P.floor2, bm = OFFICE ? '#4a5e55' : P.dark;
+      R(0, F, W, H - F, fl); R(0, F, W, 1, fl2);
+      for (i = 0; i < W; i += 24) R(i + 7, F + 4, 12, 1, fl2);
+      for (i = 1; i < ROOMS.length; i++) { R(ROOMS[i][0] - 2, 10, 4, F - 34, bm); R(ROOMS[i][0] - 3, F - 25, 6, 2, bm); if (SPACE) R(ROOMS[i][0] - 1, F - 30, 2, 2, '#63cf94'); }
+      lamp(172, 10);
+    } else {
+      R(0, 0, W, F, P.wall); R(0, F - 3, W, 3, mix(P.wall, P.floor2, 0.5));
+      R(0, F, W, H - F, P.floor); R(0, F, W, 1, P.floor2);
+      for (i = 0; i < W; i += 32) R(i + 10, F + 4, 14, 1, P.floor2);
+      if (SPACE) for (i = 0; i < W; i += 60) { R(i, 0, 1, F, mix(P.wall, WHITE, 0.08)); R(i + 4, 3, 10, 1, mix(P.wall, WHITE, 0.12)); }
+      if (P.name === 'garage') {
+        R(214, 4, 72, F - 4, P.frame);
+        for (i = 0; i < 9; i++) R(216, 6 + i * 5, 68, 4, i % 2 ? '#c2cec8' : '#cfd9d4');
+        windowAt(70, 8, 40, 20); windowAt(380, 8, 40, 20);
+      } else for (i = 0; i < 3; i++) windowAt(ST.desks[i] - 22, 7, 48, 26);
+      if (P.name === 'cafe' || P.name === 'garage') { lamp(140, 0); lamp(300, 0); lamp(440, 0); }
+    }
+    boardAt(ST.board, BT);
+    shelfAt(ST.shelf, F, 32);
+    restAt(ST.rest);
+    doorAt(ST.door);
+    for (i = 0; i < 3; i++) drawPerson(i, ST.desks[i] - 7, F - 4);
+    for (i = 0; i < 3; i++) deskSide(ST.desks[i], i);
+  }
+
+  /* ---------- top-down office ---------- */
+  function topScene(list) {
+    var i, wl = 28;
+    R(0, 0, W, wl, P.wall); R(0, wl - 3, W, 3, P.frame);
+    R(0, wl, W, H - wl, P.floor);
+    var tl = mix(P.floor, WHITE, 0.22), row = 0, j;
+    if (P.name === 'cafe') {
+      for (i = wl + 6; i < H; i += 8, row++) { R(0, i, W, 1, P.floor2); for (j = (row % 2) * 24; j < W; j += 48) R(j, i - 7, 1, 7, P.floor2); }
+    } else if (P.name === 'garage') {
+      for (i = 0; i < W; i += 60) R(i, wl, 1, H - wl, P.floor2);
+      for (i = 0; i < W; i += 12) { R(i, 99, 7, 1, '#d3b949'); R(i + 3, 114, 7, 1, '#d3b949'); }
+      R(96, 70, 9, 5, mix(P.floor, INK, 0.12)); R(214, 104, 12, 4, mix(P.floor, INK, 0.1));
+    } else if (SPACE) {
+      tl = mix(P.floor, INK, 0.3);
+      for (i = 0; i < W; i += 20) R(i, wl, 1, H - wl, tl);
+      for (i = wl + 12; i < H; i += 20) R(0, i, W, 1, tl);
+      for (i = 0; i < W; i += 40) R(i + 9, 100, 3, 1, ((t >> 4) + i / 40) % 6 < 1 ? '#dffaff' : '#5fd3e6');
+    } else {
+      for (i = 0; i < W; i += 20) R(i, wl, 1, H - wl, tl);
+      for (i = wl + 12; i < H; i += 20) R(0, i, W, 1, tl);
+    }
+    R(0, wl, W, 2, P.floor2);
+    for (i = 0; i < 3; i++) {
+      var p = PEOPLE[i], n = p.name.toUpperCase(), px = PODS[i];
+      if (P.name === 'garage' && i === 1) { R(px - 30, 1, 60, 24, P.frame); for (j = 0; j < 5; j++) R(px - 28, 3 + j * 4, 56, 3, j % 2 ? '#c2cec8' : '#cfd9d4'); }
+      else windowAt(px - 24, P.name === 'cafe' ? 5 : 3, 48, P.name === 'cafe' ? 18 : 20);
+      if (P.name === 'garage') {
+        R(px - 36, 62, 72, 34, p.c); R(px - 34, 64, 68, 30, P.floor);
+        for (j = 0; j < 4; j++) { R(px - 36 + j * 3, 62, 2, 2, INK); R(px + 26 + j * 3, 94, 2, 2, INK); }
+        txt(n, px - n.length * 2, 87, mix(p.c, INK, 0.62));
+      } else if (SPACE) {
+        R(px - 36, 62, 72, 34, p.c); R(px - 35, 63, 70, 32, mix(P.floor, p.c, 0.22));
+        R(px - 36, 62, 3, 3, WHITE); R(px + 33, 62, 3, 3, WHITE); R(px - 36, 93, 3, 3, WHITE); R(px + 33, 93, 3, 3, WHITE);
+        txt(n, px - n.length * 2, 87, mix(p.c, WHITE, 0.35));
+      } else if (P.name === 'cafe') {
+        R(px - 36, 62, 72, 34, mix(p.c, INK, 0.25)); R(px - 34, 64, 68, 30, mix(p.tint, p.c, 0.3)); R(px - 31, 67, 62, 24, p.tint);
+        for (j = 0; j < 72; j += 4) { R(px - 36 + j, 60, 2, 2, mix(p.c, INK, 0.25)); R(px - 36 + j, 96, 2, 2, mix(p.c, INK, 0.25)); }
+        txt(n, px - n.length * 2, 84, mix(p.c, INK, 0.62));
+      } else {
+        R(px - 36, 62, 72, 34, mix(p.tint, p.c, 0.18)); R(px - 34, 64, 68, 30, p.tint);
+        txt(n, px - n.length * 2, 87, mix(p.c, INK, 0.62));
+      }
+    }
+    boardAt(130, 1);
+    shelfAt(250, 26, 24);
+    if (P.name === 'garage') {
+      for (j = 0; j < 3; j++) { R(4, 22 - j * 5, 16, 5, P.soft); R(6, 23 - j * 5, 12, 1, '#55665e'); R(10, 24 - j * 5, 4, 2, '#8fa097'); }
+      R(22, 13, 9, 14, '#c4206b'); R(22, 17, 9, 1, '#8f1850'); R(22, 22, 9, 1, '#8f1850');
+      R(342, 12, 15, 15, '#c4206b'); R(342, 11, 15, 2, '#8f1850'); for (j = 0; j < 3; j++) { R(343, 15 + j * 4, 13, 1, '#8f1850'); R(348, 16 + j * 4, 3, 1, WHITE); }
+    } else if (SPACE) {
+      R(2, 13, 30, 13, P.frame); R(1, 15, 32, 9, P.frame); R(5, 15, 17, 7, P.glass); R(6, 16, 3, 1, '#7f93b3'); R(26, 17, 2, 2, (t >> 5) % 2 ? '#63cf94' : '#2f6b4a');
+      R(342, 13, 15, 14, P.frame); R(342, 19, 15, 2, '#ffb066'); R(344, 15, 2, 2, '#5fd3e6'); R(353, 23, 2, 2, (t >> 5) % 2 ? '#63cf94' : '#2f6b4a');
+    } else {
+      R(3, 15, 28, 12, P.side); R(3, 13, 28, 3, P.top);
+      R(7, 3, 9, 10, P.dark); R(8, 4, 7, 3, '#c4206b'); R(10, 9, 3, 3, WHITE); R(20, 9, 3, 4, WHITE); R(24, 10, 3, 3, WHITE);
+      if (P.name === 'cafe') { R(18, 4, 12, 7, P.board); R(20, 6, 6, 1, '#e8efe9'); R(20, 8, 8, 1, '#6f8a7c'); }
+      R(346, 20, 9, 8, P.name === 'cafe' ? P.side : P.dark); R(349, 6, 3, 14, '#1f7d4a'); R(344, 9, 5, 3, '#1f7d4a'); R(352, 5, 5, 3, '#2f9a60'); R(345, 15, 4, 2, '#2f9a60'); R(352, 12, 4, 3, '#1f7d4a');
+    }
+    if (P.name === 'cafe') { lamp(100, 0); lamp(220, 0); lamp(280, 0); }
+    function deskItem(k) {
+      var x = PODS[k];
+      list.push({ y: 46, d: function () { drawPerson(k, x - 8, 48); } });
+      list.push({ y: 60, d: function () {
+        R(x - 23, 59, 46, 2, 'rgba(16,38,30,0.14)');
+        R(x - 24, 45, 48, 10, P.top); R(x - 24, 55, 48, 5, P.side); R(x - 24, 45, 48, 1, mix(P.top, P.side, 0.4));
+        R(x + 4, 36, 14, 10, P.dark); R(x + 5, 37, 12, 7, mix(P.dark, WHITE, 0.15)); R(x + 10, 46, 2, 2, P.dark); R(x + 7, 48, 8, 1, P.dark);
+        R(x + 15, 38, 2, 1, screenCol(k));
+        R(x - 20, 48, 6, 4, WHITE); R(x - 19, 49, 4, 1, '#a6baaf'); R(x - 3, 49, 3, 3, PEOPLE[k].c);
+        if (SPACE) for (var q = 0; q < 7; q++) R(x - 20 + q * 6, 57, 2, 1, ((t >> 4) + q + k) % 4 ? '#5fd3e6' : '#ff8bb8');
+        if (P.name === 'garage') { R(x - 24, 57, 48, 1, P.top); R(x - 12, 47, 5, 3, P.dark); R(x - 11, 45, 2, 2, P.dark); }
+        if (P.name === 'cafe') { R(x - 11, 47, 4, 4, WHITE); R(x - 10, 48, 2, 2, '#5b4632'); }
+      } });
+    }
+    for (i = 0; i < 3; i++) deskItem(i);
+    actors.forEach(function (a) {
+      list.push({ y: a.hy - 0.5, d: function () {
+        var tx = a.hx + 10, hy = a.hy;
+        R(tx - 4, hy - 5, 9, 4, P.top); R(tx - 4, hy - 1, 9, 2, P.side);
+        R(tx - 3, hy - 11, 7, 6, P.dark); R(tx - 2, hy - 10, 5, 4, a.state === 'off' ? mix(P.dark, WHITE, 0.2) : screenCol(a.owner));
+      } });
+    });
+  }
+
+  /* ---------- behaviour ---------- */
+  function homeOf(owner, slot) {
+    if (mode === 'top') return [PODS[owner] - 18 + slot * 24, 80];
+    return [ST.desks[owner] + 24 + slot * 14, F + 3];
+  }
+  function mk(owner, slot) {
+    var h = homeOf(owner, slot);
+    return { id: nid++, owner: owner, x: h[0], y: h[1], hx: h[0], hy: h[1], px: h[0], py: h[1], q: [], wait: 0, busy: false, state: 'work', dir: 1, ph: 0, walking: false, carry: null, bub: null, small: false, v: mode === 'top' ? 0.6 : 0.5, top: 0 };
+  }
+  var z1 = mk(0, 0), z2 = mk(0, 1), k1 = mk(1, 0), k2 = mk(1, 1), s1 = mk(2, 0);
+  s1.state = 'off';
+  var actors = [z1, z2, k1, k2, s1];
+  function own(a) { return PEOPLE[a.owner].name + '\u2019s agent'; }
+  function say(s) { caption = s; if (opts.onEvent) opts.onEvent(s); }
+  var caption = '';
+  function go(a, tx, ty, direct) {
+    if (mode !== 'top') { a.q.push({ go: [tx, a.hy] }); a.px = tx; return; }
+    if (!direct) { var lane = 103 + (a.id % 4) * 2; a.q.push({ go: [a.px, lane] }); a.q.push({ go: [tx, lane] }); }
+    a.q.push({ go: [tx, ty] }); a.px = tx; a.py = ty;
+  }
+  function act(a, fn) { a.q.push({ fn: fn }); }
+  function hold(a, n) { a.q.push({ wait: n }); }
+  function begin(a) { if (a.busy || a.state !== 'work') return false; a.busy = true; a.px = a.x; a.py = a.y; return true; }
+  function goHome(a) { go(a, a.hx, a.hy); act(a, function () { a.busy = false; a.dir = 1; }); }
+  function msg(a, b) {
+    if (b.busy || !begin(a)) return false;
+    say(own(a) + ' is taking a message to ' + own(b));
+    a.carry = 'env';
+    if (mode === 'top') go(a, b.hx - 11, b.hy + 3); else go(a, b.hx + (a.x < b.hx ? -10 : 10), 0);
+    act(a, function () { a.carry = null; b.bub = { ch: '!', t: 70 }; });
+    hold(a, 45); goHome(a); return true;
+  }
+  function claim(a) {
+    if (!begin(a)) return false;
+    say(own(a) + ' is claiming an issue on the board');
+    a.carry = 'card';
+    if (mode === 'top') go(a, 124 + a.id * 3, 34); else go(a, ST.board - 6 + a.id * 3, 0);
+    act(a, function () { a.carry = null; cards.push(PEOPLE[a.owner].c); if (cards.length > 15) cards.splice(0, 5); });
+    hold(a, 40); goHome(a); return true;
+  }
+  function files(a) {
+    if (!begin(a)) return false;
+    say(own(a) + ' sent two subagents to read files');
+    var left = 2;
+    function spawn(n) {
+      var s = mk(a.owner, 0);
+      s.small = true; s.v = mode === 'top' ? 0.85 : 0.72; s.x = s.px = a.x + (n ? 6 : -6); s.y = s.py = a.y; s.hy = a.y; s.busy = true;
+      subs.push(s);
+      if (mode === 'top') go(s, 246 + n * 8, 34); else go(s, ST.shelf - 5 + n * 9, 0);
+      hold(s, 40);
+      act(s, function () { s.carry = 'paper'; });
+      go(s, a.hx + (n ? 6 : -6), a.hy);
+      act(s, function () { subs.splice(subs.indexOf(s), 1); a.bub = { ch: '!', t: 45 }; left--; if (!left) a.busy = false; });
+    }
+    spawn(0); timers.push({ t: 50, fn: function () { spawn(1); } });
+    return true;
+  }
+  function ask(a) {
+    if (!begin(a)) return false;
+    var who = PEOPLE[a.owner];
+    say(own(a) + ' is asking ' + who.name + ' something');
+    if (mode === 'top') go(a, PODS[a.owner] - 6, 70, true); else go(a, ST.desks[a.owner] - 22, 0);
+    act(a, function () { a.state = 'ask'; a.bub = { ch: '?', t: 150 }; });
+    hold(a, 160);
+    act(a, function () { who.bub = { ch: 'v', t: 70 }; a.state = 'work'; });
+    hold(a, 60);
+    if (mode === 'top') { go(a, a.hx, a.hy, true); act(a, function () { a.busy = false; a.dir = 1; }); } else goHome(a);
+    return true;
+  }
+  function rest(a) {
+    if (!begin(a)) return false;
+    say(own(a) + ' has finished and is resting');
+    if (mode === 'top') go(a, 17, 36); else go(a, ST.rest, 0);
+    act(a, function () { a.state = 'off'; a.bub = { ch: 'Z', t: 380 }; });
+    hold(a, 420);
+    act(a, function () { a.state = 'work'; say(own(a) + ' is back at work'); a.px = a.x; a.py = a.y; });
+    goHome(a); return true;
+  }
+  function wake(a) {
+    if (a.state !== 'off' || a.busy) return false;
+    a.state = 'work'; a.bub = { ch: '!', t: 60 };
+    say(own(a) + ' has started working'); return true;
+  }
+  var plan = [
+    function () { return msg(k1, z1); }, function () { return claim(z2); }, function () { return files(z1); },
+    function () { return ask(k2); }, function () { return wake(s1); }, function () { return rest(k1); },
+    function () { return msg(s1, z2); }, function () { return files(k2); }, function () { return claim(s1); },
+    function () { return ask(z1); }, function () { return msg(z2, k2); }, function () { return claim(k1); }
+  ];
+  var pi = 0, nextAt = 30;
+  function stepActor(a) {
+    if (a.bub && --a.bub.t <= 0) a.bub = null;
+    if (a.wait > 0) { a.wait--; a.walking = false; return; }
+    var s = a.q[0];
+    if (!s) { a.walking = false; return; }
+    if (s.go) {
+      var dx = s.go[0] - a.x, dy = s.go[1] - a.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= a.v) { a.x = s.go[0]; a.y = s.go[1]; a.q.shift(); }
+      else { a.x += dx / d * a.v; a.y += dy / d * a.v; a.walking = true; if (Math.abs(dx) > 0.2) a.dir = dx > 0 ? 1 : -1; a.ph += 0.14; }
+    } else if (s.wait) { a.wait = s.wait; a.q.shift(); a.walking = false; }
+    else { a.q.shift(); a.walking = false; s.fn(); }
+  }
+  function tick() {
+    t++;
+    var i;
+    for (i = timers.length - 1; i >= 0; i--) if (--timers[i].t <= 0) timers.splice(i, 1)[0].fn();
+    if (t >= nextAt) {
+      for (i = 0; i < plan.length; i++) if (plan[pi++ % plan.length]()) break;
+      nextAt = t + (mode === 'top' ? 210 : 180);
+    }
+    for (i = 0; i < actors.length; i++) stepActor(actors[i]);
+    for (i = subs.length - 1; i >= 0; i--) stepActor(subs[i]);
+    for (i = 0; i < 3; i++) if (PEOPLE[i].bub && --PEOPLE[i].bub.t <= 0) PEOPLE[i].bub = null;
+  }
+  function draw() {
+    var all = actors.concat(subs), i;
+    if (mode === 'top') {
+      var list = [];
+      topScene(list);
+      all.forEach(function (a) { list.push({ y: a.y, d: function () { drawAgent(a); } }); });
+      list.sort(function (m, n) { return m.y - n.y; });
+      for (i = 0; i < list.length; i++) list[i].d();
+    } else {
+      sideScene();
+      for (i = 0; i < all.length; i++) drawAgent(all[i]);
+    }
+    for (i = 0; i < all.length; i++) {
+      var a = all[i];
+      if (a.carry) carried(a);
+      if (a.bub) bubble(Math.round(a.x), a.top - 2, a.bub.ch);
+    }
+    for (i = 0; i < 3; i++) if (PEOPLE[i].bub) bubble(PEOPLE[i].bx, PEOPLE[i].by, PEOPLE[i].bub.ch);
+  }
+
+  /* ---------- running ---------- */
+  var raf = 0, last = 0, acc = 0, running = false;
+  var mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function frame(now) {
+    if (!running) return;
+    acc += Math.min(100, now - (last || now)); last = now;
+    var n = 0;
+    while (acc >= 16.6 && n < 6) { tick(); acc -= 16.6; n++; }
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+  function warm(n) { for (var i = 0; i < n; i++) tick(); draw(); }
+  function play() {
+    stop();
+    if (mq && mq.matches) { if (t < 10) warm(opts.still || 330); else draw(); return; }
+    running = true; last = 0; raf = requestAnimationFrame(frame);
+  }
+  function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+  function onMq() { play(); }
+  if (mq) { if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq); }
+  return {
+    play: play, warm: warm,
+    destroy: function () { stop(); if (mq) { if (mq.removeEventListener) mq.removeEventListener('change', onMq); else if (mq.removeListener) mq.removeListener(onMq); } }
+  };
+}
+
+['top', 'rooms', 'side'].forEach(function (mode) {
+  ['office', 'garage', 'cafe', 'space'].forEach(function (k) {
+    var cap = k === 'office' && document.getElementById('cap-' + mode);
+    JamPixel(document.getElementById(mode + '-' + k), { mode: mode, theme: k, onEvent: cap ? function (s) { cap.textContent = s; } : null }).play();
+  });
+});
+</script>
+</body>
+</html>
