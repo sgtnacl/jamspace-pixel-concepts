@@ -659,7 +659,7 @@ function JamPixel(canvas, opts) {
       var cap = bg === 'office' && document.getElementById('cap-' + mode);
       var s = JamPixel(c, { mode: mode, theme: bg, style: state.style, dark: state.mode === 'dark', w: d[0], h: d[1], onEvent: cap ? function (x) { cap.textContent = x; } : null });
       c._jam = s; scenes.push(s);
-      if (still) s.warm(still); else if (io) io.observe(c); else s.play();
+      if (still) s.warm(still); else if (io) { s.warm(1); io.unobserve(c); io.observe(c); } else s.play();
     });
   }
   document.addEventListener('click', function (e) {
